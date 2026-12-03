@@ -129,8 +129,8 @@ sequenceDiagram
 
 | 무엇 | 언제 | 알림 |
 | --- | --- | --- |
-| `health.yml`: `https://api-dev.santacut.me` 응답과 마지막 S3 백업(3시간 이내) | 매시 07분 | 워크플로 실패 메일 |
-| Lightsail 알람 `santacut-dev-status`(상태 확인 실패), `santacut-dev-burst`(버스트 용량 20% 이하) | 상태 확인 실패 2번, 버스트 3번 연속 | 메일(CLI로 건다, 연락처 인증 필요) |
+| `health.yml`: `https://api-dev.santacut.me`, `https://api.santacut.me`의 `/v1/regions` 응답과 마지막 S3 백업(3시간 이내) | 매시 07분 | 워크플로 실패 메일 |
+| Lightsail 알람 `santacut-<env>-status`(상태 확인 실패), `santacut-<env>-burst`(버스트 용량 20% 이하), dev·main 모두 | 상태 확인 실패 2번, 버스트 3번 연속 | 메일(CLI로 건다, 연락처 인증 필요) |
 | AWS Budgets `santacut-monthly` | 계정 월 30달러의 실제 80%·100%, 예측 100% | 메일 |
 
 알람과 예산 알림은 같은 메일 주소로 간다. Lightsail 연락처는 인증 메일 링크를 눌러야 발송된다. 자세한 절차는 [운영 문서 8절](docs/operations.md#8-관측과-알람)에 있다.

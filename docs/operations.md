@@ -105,7 +105,7 @@ Gemini API는 요청을 국외에서 처리한다. 개인정보 처리방침에 
 | `SSH_ALLOWED_CIDRS` | HCL 목록 형식, /24 이상, 예: `["203.0.113.10/32"]`. SSH(22)만 제한한다. 80/443은 모두에게 열려 있어 프런트엔드 접속에는 영향이 없다 |
 | `DEV_ENABLED` | 평소에는 비워 둔다. dev를 내렸을 때만 `false` |
 | `MAIN_ENABLED` | 운영을 켤 때만 `true`. 비우면 dev만 plan·적용한다(12절) |
-| `HEALTH_PATH` | 상태 확인 경로. 비우면 `/v3/api-docs` |
+| `HEALTH_PATH` | 상태 확인 경로. 비우면 `/v3/api-docs`. 운영은 Swagger가 꺼져 `/v3/api-docs`가 `404`라 `/v1/regions`로 둔다(2026-12-03) |
 
 ### Environment 두 개 (Settings → Environments)
 
@@ -357,6 +357,8 @@ aws lightsail close-instance-public-ports --instance-name santacut-main-app \
 
 현재 상태(2026-11-17): 연락처 `fkanwm@naver.com`(예산 알림과 같은 주소)과 dev 알람 두 개(`santacut-dev-status`, `santacut-dev-burst`)를 걸었다. 연락처는 `PendingVerification`이라 **인증 메일 링크를 눌러야** 메일이 간다. 확인: `aws lightsail get-contact-methods --query 'contactMethods[].status'`가 `Valid`. Lightsail 요금 페이지에는 알람 별도 요금이 나와 있지 않다(서버 모니터링 포함). main을 켜면 아래 반복문을 `main`으로 실행한다.
 
+2026-12-03에 main 알람 두 개(`santacut-main-status`, `santacut-main-burst`)도 걸었다. 이때 연락처 상태가 `Invalid`였다. 메일이 오지 않으므로 콘솔(Lightsail → 계정 → 알림 연락처)에서 인증 메일을 다시 받아 링크를 누른다.
+
 ```sh
 aws lightsail create-contact-method --protocol Email --contact-endpoint fkanwm@naver.com
 for env in dev main; do
@@ -521,7 +523,7 @@ rm -rf "$d"
 
    ```sh
    docker compose --env-file /run/santacut/app.env -f /opt/santacut/current/deploy/compose.yml start app caddy
-   curl -fsS https://api.<도메인>/v3/api-docs -o /dev/null && echo OK
+   curl -fsS https://api.<도메인>/v1/regions -o /dev/null && echo OK   # 운영은 /v3/api-docs가 404다
    ```
 
 10. 8절의 Lightsail 알람이 남아 있는지 `aws lightsail get-alarms`로 확인하고, 없으면 다시 건다.
