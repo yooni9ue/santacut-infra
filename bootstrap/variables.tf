@@ -22,7 +22,7 @@ variable "domain_name" {
 variable "monthly_budget_usd" {
   description = "계정 전체 월 비용 알림 기준(USD). 근거는 README '예상 월 비용' 표."
   type        = number
-  default     = 20
+  default     = 30
 }
 
 variable "budget_alert_emails" {
