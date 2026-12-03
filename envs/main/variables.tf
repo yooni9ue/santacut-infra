@@ -6,9 +6,9 @@ variable "domain_name" {
 }
 
 variable "bundle_id" {
-  description = "Lightsail 번들(사양). nano_3_0은 512MB·월 5달러. 바꾸려면 docs/operations.md '인스턴스 교체' 절차를 따른다."
+  description = "Lightsail 번들(사양). small_3_0은 2GB·월 12달러(dev micro_3_0의 두 배, 2026-12-03 오너 결정). 바꾸려면 docs/operations.md '인스턴스 교체' 절차를 따른다."
   type        = string
-  default     = "nano_3_0"
+  default     = "small_3_0"
 }
 
 variable "ssh_public_key" {

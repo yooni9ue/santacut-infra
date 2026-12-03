@@ -24,11 +24,11 @@
 
 | 숫자 | 뜻 |
 | :---: | --- |
-| **1** | 지금 켠 환경. `dev`만 쓴다. `main`(운영)은 나중에 켠다 |
-| **1** | 환경마다 인스턴스 한 대(`micro_3_0` 1GB, 월 7달러) |
+| **2** | 켠 환경. `dev`와 `main`(운영, 2026-12-03에 켰다) |
+| **1** | 환경마다 인스턴스 한 대. dev `micro_3_0`(1GB, 월 7달러), main `small_3_0`(2GB, 월 12달러) |
 | **5** | GitHub OIDC 역할. plan, apply×2, 앱 배포×2 |
 | **0** | 장기 액세스 키를 쓰는 CI 잡 |
-| **약 11** | 월 고정비(USD, dev 한 환경 + KMS 키 2개 + Route 53) |
+| **약 24** | 월 고정비(USD, dev·main 두 환경 + KMS 키 2개 + Route 53) |
 | **매시** | SQLite를 S3에 백업(SSE-KMS, 최대 21일). 디스크 스냅숏은 매일 |
 | **12/31** | 프로젝트 종료일. 이후 철거한다 |
 
@@ -47,6 +47,7 @@
 | 날짜 | 할 일 |
 | --- | --- |
 | 2026-11-16 | bootstrap 적용. 상태는 S3로 옮겼다([운영 문서 1절](docs/operations.md#1-bootstrap-처음-한-번)). dev를 `micro_3_0`으로 올리고 `santacut.me`를 Route 53에 위임했다 |
+| 2026-12-03 | 운영(`main`)을 `small_3_0`(2GB)으로 켰다. `api.santacut.me`가 운영 고정 IP를 가리킨다([운영 문서 12절](docs/operations.md#12-운영main-켜기)) |
 | 2026-12-31 | 프로젝트 종료. 모든 리소스의 `ExpiresOn` 태그 날짜다 |
 | 철거 직후 7일 | KMS 키 삭제 대기. 이 기간에는 되살릴 수 있다 |
 | 2027-01 중순 | Cost Explorer에서 서비스별 비용이 0인지 본다 |
@@ -83,7 +84,7 @@
 | 이름 | 가리키는 곳 | 만드는 곳 |
 | --- | --- | --- |
 | `api-dev.santacut.me` | dev 고정 IP(A) | `envs/dev` |
-| `api.santacut.me` | main 고정 IP(A). main을 켜면 생긴다 | `envs/main` |
+| `api.santacut.me` | main 고정 IP(A) | `envs/main` |
 | `santacut.me`, `www.santacut.me` | Vercel 운영 화면 | `bootstrap/dns.tf` |
 | `dev.santacut.me` | Vercel dev 화면 | `bootstrap/dns.tf` |
 
@@ -130,7 +131,7 @@ sequenceDiagram
 | --- | --- | --- |
 | `health.yml`: `https://api-dev.santacut.me` 응답과 마지막 S3 백업(3시간 이내) | 매시 07분 | 워크플로 실패 메일 |
 | Lightsail 알람 `santacut-dev-status`(상태 확인 실패), `santacut-dev-burst`(버스트 용량 20% 이하) | 상태 확인 실패 2번, 버스트 3번 연속 | 메일(CLI로 건다, 연락처 인증 필요) |
-| AWS Budgets `santacut-monthly` | 계정 월 20달러의 실제 80%·100%, 예측 100% | 메일 |
+| AWS Budgets `santacut-monthly` | 계정 월 30달러의 실제 80%·100%, 예측 100% | 메일 |
 
 알람과 예산 알림은 같은 메일 주소로 간다. Lightsail 연락처는 인증 메일 링크를 눌러야 발송된다. 자세한 절차는 [운영 문서 8절](docs/operations.md#8-관측과-알람)에 있다.
 
@@ -165,20 +166,21 @@ flowchart LR
 
 <p align="center"><img src="docs/images/cost.svg" alt="예상 월 비용 막대 그래프(dev 한 환경): Lightsail micro_3_0 7, KMS 키 약 2, 스냅숏 약 0.5, Route 53 0.5, S3 1 미만으로 고정비 약 11 USD. Gemini는 앱 한 달 한도 9 USD까지. 계정 예산 알림 20 USD" width="100%"></p>
 
-지금은 dev 한 환경만 켰다.
+dev와 main 두 환경을 켰다. 그림은 dev 한 환경 기준이다.
 
 | 항목 | 월 비용(USD) | 근거 |
 | --- | ---: | --- |
+| Lightsail `small_3_0` × 1 (main) | 12 | 2GB·2 vCPU·60GB, 공인 IPv4 포함. dev의 두 배 사양으로 2026-12-03에 켰다. `get-bundles`로 서울 가격 확인 |
 | Lightsail `micro_3_0` × 1 (dev) | 7 | 1GB·2 vCPU·40GB, 공인 IPv4 포함. 2026-11-16에 512MB에서 올렸다(기동 212초 → 26초, JVM AOT 캐시 뒤 12초). `get-bundles`로 서울 가격 확인 |
-| 자동 스냅숏 | 약 0.5 | GB당 0.05, 증분(추정) |
+| 자동 스냅숏 × 2 | 약 1 | GB당 0.05, 증분(추정) |
 | Route 53 호스팅 영역 | 0.5 | `santacut.me` 하나. 질의 요금은 미미하다 |
 | S3(상태·백업·설정) | 1 미만 | 수 GB 이하 |
 | KMS 키 × 2 | 약 2 | 키당 월 1. 키가 있는 동안 과금, 삭제 후 7일 대기. 요청 요금은 버킷 키로 줄인다 |
 | GitHub Actions | 0 | 공개 레포 표준 러너 |
-| **고정비 합계** | **약 11** | |
+| **고정비 합계** | **약 24** | |
 | Gemini 3.5 Flash-Lite (Google 청구) | 최대 9 | 사용량 비례. 앱이 한 달 9달러에서 끊는다. 하루 한도는 기본으로 없다 |
 
-`main`까지 켜면 고정비는 약 18~19달러다(인스턴스 7 × 2, 스냅숏 약 1, KMS 2, Route 53 0.5, S3 1 미만). KMS 키는 bootstrap이 두 환경 몫을 미리 만든다.
+dev만 켰을 때는 약 11달러였다. main 인스턴스(12)와 스냅숏(약 0.5)이 더해졌다. KMS 키는 bootstrap이 두 환경 몫을 미리 만들어 두어 늘지 않는다.
 
 <details>
 <summary>AI 비용 방어</summary>
@@ -192,7 +194,7 @@ flowchart LR
 
 </details>
 
-- AWS 예산 알림: 계정 20달러(`bootstrap/budget.tf`). AWS 비용만 본다.
+- AWS 예산 알림: 계정 30달러(`bootstrap/budget.tf`, main을 켜며 20에서 올렸다). AWS 비용만 본다.
 - 사양을 올리려면 `bundle_id`를 바꾼다. 인스턴스 교체 절차를 따른다([운영 문서 9절](docs/operations.md#인스턴스-교체-사양-올리기-장애-복구)).
 - Lightsail은 멈춰도 요금이 나간다.
 - dev가 필요 없으면 내린다([운영 문서 11절](docs/operations.md#11-dev-내리기)).
